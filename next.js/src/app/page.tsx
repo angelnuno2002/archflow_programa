@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 
 async function Redirector(): Promise<null> {
   const session = await auth();
-  redirect(session?.user ? "/projects" : "/login");
+  redirect(session?.user ? "/dashboard" : "/login");
   return null;
 }
 

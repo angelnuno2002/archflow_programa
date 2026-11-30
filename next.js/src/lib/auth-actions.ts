@@ -8,6 +8,6 @@ export async function logout() {
 
 export async function requestLoginLink(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  await signIn("resend", { email, redirectTo: "/projects" });
+  await signIn("resend", { email, redirectTo: "/dashboard" });
 }
 
