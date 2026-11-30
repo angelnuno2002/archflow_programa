@@ -71,28 +71,24 @@ export function AppHeader({
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
-          <Link href="/dashboard" onClick={() => setOpen(false)} className={linkClass}>
-            Panel
-          </Link>
-          <Link href="/projects" onClick={() => setOpen(false)} className={linkClass}>
-            Proyectos
-          </Link>
-          {showClients && (
-            <Link href="/clients" onClick={() => setOpen(false)} className={linkClass}>
-              Clientes
-            
-          {showRequests && (
-          <Link href="/solicitudes" onClick={() => setOpen(false)} className={linkClass}>
-            Solicitudes
-        </Link>
-)}
-              
-            </Link>
-            
-            
-          )}
-        </nav>
+<nav className="flex-1 space-y-1 p-3">
+  <Link href="/dashboard" onClick={() => setOpen(false)} className={linkClass}>
+    Panel
+  </Link>
+  <Link href="/projects" onClick={() => setOpen(false)} className={linkClass}>
+    Proyectos
+  </Link>
+  {showClients && (
+    <Link href="/clients" onClick={() => setOpen(false)} className={linkClass}>
+      Clientes
+    </Link>
+  )}
+  {showRequests && (
+    <Link href="/solicitudes" onClick={() => setOpen(false)} className={linkClass}>
+      Solicitudes
+    </Link>
+  )}
+</nav>
 
         <form action={logout} className="border-t p-3">
           <button

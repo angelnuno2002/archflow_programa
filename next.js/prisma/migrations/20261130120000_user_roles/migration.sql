@@ -1,0 +1,9 @@
+-- CreateEnum
+CREATE TYPE "UserRole" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'ARQUITECTO', 'CLIENTE');
+
+-- CreateEnum
+CREATE TYPE "UserStatus" AS ENUM ('PENDIENTE', 'APROBADO', 'RECHAZADO');
+
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN "role" "UserRole" NOT NULL DEFAULT 'CLIENTE',
+ADD COLUMN "status" "UserStatus" NOT NULL DEFAULT 'PENDIENTE';

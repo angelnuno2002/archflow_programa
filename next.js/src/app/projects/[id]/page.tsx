@@ -1,11 +1,13 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireMember } from "@/lib/permissions";
 import { archiveProject } from "../actions";
+import { AppShell } from "@/components/ui/app-shell";
+import { FileGallery } from "@/components/ui/file-gallery";
 import { PhasesEditor } from "./phases-editor";
 import { MembersPanel } from "./members-panel";
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
 
 function formatDate(date: Date) {
   return date.toLocaleDateString("es-MX", {
@@ -16,92 +18,97 @@ function formatDate(date: Date) {
   });
 }
 
-async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
+async function ProjectView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { project, membership } = await requireMember(id);
+  const { user, project, membership } = await requireMember(id);
   const isArchitect = membership.role === "ARQUITECTO";
   const isClient = membership.role === "CLIENTE";
+  
 
-  const phases = await prisma.phase.findMany({
-    where: { projectId: id },
-    orderBy: { order: "asc" },
-  });
-  const members = isClient
-    ? []
-    : await prisma.projectMember.findMany({
-        where: { projectId: id },
-        include: { user: { select: { name: true, email: true } } },
-        orderBy: { createdAt: "asc" },
-      });
+  const [phases, members, files] = await Promise.all([
+    prisma.phase.findMany({ where: { projectId: id }, orderBy: { order: "asc" } }),
+    isClient
+      ? Promise.resolve([])
+      : prisma.projectMember.findMany({
+          where: { projectId: id },
+          include: { user: { select: { name: true, email: true } } },
+          orderBy: { createdAt: "asc" },
+        }),
+    prisma.projectFile.findMany({
+      where: { projectId: id },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, name: true, kind: true, size: true, hasWeb: true, hasThumb: true, uploadedById: true },
+    }),
+  ]);
+
+  const items = files.map(({ uploadedById, ...f }) => ({
+  ...f,
+  canDelete: isArchitect || (!isClient && uploadedById === user.id),
+}));
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{project.name}</h1>
-        {project.description && (
-          <p className="text-muted-foreground">{project.description}</p>
-        )}
-        <p className="text-sm text-muted-foreground">Tu rol: {membership.role}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <Link
+          href="/projects"
+          className="rounded-md border border-linea bg-white px-4 py-2 text-sm font-medium hover:bg-muted"
+        >
+          ← Proyectos
+        </Link>
+        <div className="rounded-[10px] border border-linea bg-white px-5 py-3 text-right">
+          <h1 className="wide text-xl font-semibold">{project.name}</h1>
+          <p className="text-sm text-grafito-2">Tu rol: {membership.role}</p>
+        </div>
       </div>
 
-      <section className="space-y-2">
-        <h2 className="text-lg font-medium">Fases</h2>
-        {isArchitect ? (
-          <PhasesEditor projectId={project.id} phases={phases} />
-        ) : (
-          <ol className="space-y-2">
-            {phases.map((phase) => (
-              <li key={phase.id} className="rounded-lg border p-3">
-                {phase.order}. {phase.name}
-                {phase.dueDate && (
-                  <span className="text-sm text-muted-foreground">
-                    {" "}· entrega {formatDate(phase.dueDate)}
-                  </span>
-                )}
-              </li>
+      <div className="grid gap-6 lg:grid-cols-[1fr_30rem]">
+        <FileGallery projectId={id} files={items} canUpload={!isClient} />
+
+        <aside className="space-y-6">
+          {project.description && <p className="text-grafito-2">{project.description}</p>}
+
+          <section className="space-y-2">
+            <h2 className="semi text-lg font-semibold">Fases</h2>
+            {isArchitect ? (
+          <PhasesEditor projectId={id} phases={phases} />
+              ) : (
+                <ol className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+              {phases.map((phase) => (
+              <li key={phase.id} className="rounded-md border border-linea bg-white px-3 py-1.5 text-sm">
+              {phase.order}. {phase.name}
+            <span className="text-grafito-2"> · entrega {formatDate(phase.dueDate)}</span>
+          </li>
             ))}
-          </ol>
-        )}
-      </section>
+  </ol>
+)}
+          </section>
 
-      {!isClient && (
-        <section className="space-y-2">
-          <h2 className="text-lg font-medium">Equipo y cliente</h2>
-          <MembersPanel
-            projectId={project.id}
-            members={members}
-            canInvite={isArchitect}
-          />
-        </section>
-      )}
+          {!isClient && (
+            <section className="space-y-2">
+              <h2 className="semi text-lg font-semibold">Equipo y cliente</h2>
+              <MembersPanel projectId={id} members={members} canInvite={isArchitect} />
+            </section>
+          )}
 
-      {isArchitect && (
-        <form action={archiveProject.bind(null, project.id)}>
-          <Button type="submit" variant="outline">
-            Archivar proyecto
-          </Button>
-        </form>
-      )}
+          {isArchitect && (
+            <form action={archiveProject.bind(null, id)}>
+              <Button type="submit" variant="outline">
+                Archivar proyecto
+              </Button>
+            </form>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
 
-export default function ProjectPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-6">
-      <Link
-        href="/projects"
-        className="inline-block rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted"
-      >
-        ← Proyectos
-      </Link>
+    <AppShell>
       <Suspense fallback={<p>Cargando…</p>}>
-        <ProjectDetail params={params} />
+        <ProjectView params={params} />
       </Suspense>
-    </main>
+    </AppShell>
   );
 }
