@@ -5,7 +5,7 @@ import { getUserInfo } from "@/lib/user-info";
 import { AppShell } from "@/components/ui/app-shell";
 import { ProjectList } from "@/components/ui/project-list";
 import { daysUntil, dueTone, formatDay, greeting, type DueTone } from "@/lib/date";
-
+import { ClientDashboard } from "@/components/ui/client-dashboard";
 // Mientras no existan versiones (entrega 2), la tabla muestra filas de ejemplo.
 // Ponlo en false para ver el estado vacío real.
 const SHOW_SAMPLES = true;
@@ -56,6 +56,9 @@ async function DashboardContent() {
   const user = await requireUser();
   const email = user.email ?? "";
   const info = await getUserInfo(user.id, email);
+    if (info.role === "CLIENTE") {
+    return <ClientDashboard userId={user.id} name={info.name ?? email.split("@")[0]} />;
+  }
 
   const memberships = await prisma.projectMember.findMany({
     where: { userId: user.id, project: { status: "ACTIVO" } },
