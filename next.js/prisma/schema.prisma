@@ -30,6 +30,7 @@ enum UserStatus {
   PENDIENTE
   APROBADO
   RECHAZADO
+  INACTIVO 
 }
 
 model User {

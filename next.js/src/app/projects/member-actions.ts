@@ -27,6 +27,10 @@ export async function inviteMember(projectId: string, formData: FormData) {
     create: { email, role: role === "CLIENTE" ? "CLIENTE" : "ARQUITECTO", status: "APROBADO" },
   });
 
+  if (invited.status === "INACTIVO") {
+  throw new Error("Esta persona fue eliminada. Pide al super admin que la restaure.");
+}
+
   const existing = await prisma.projectMember.findUnique({
     where: { projectId_userId: { projectId, userId: invited.id } },
   });
