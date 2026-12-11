@@ -33,7 +33,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <Header />
       </Suspense>
-      <main className="mx-auto max-w-6xl space-y-8 p-6">{children}</main>
+      <main className="mx-auto w-full max-w-[110rem] space-y-8 p-4 sm:p-6 lg:p-8">
+        {children}
+      </main>
     </div>
   );
 }

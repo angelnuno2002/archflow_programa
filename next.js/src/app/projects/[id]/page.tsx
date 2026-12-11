@@ -5,27 +5,18 @@ import { requireMember } from "@/lib/permissions";
 import { archiveProject } from "../actions";
 import { AppShell } from "@/components/ui/app-shell";
 import { FileGallery } from "@/components/ui/file-gallery";
-import { PhasesEditor } from "./phases-editor";
+import { SelectionProvider } from "@/components/ui/selection";
+import { PhasesPanel } from "./phases-panel";
 import { MembersPanel } from "./members-panel";
 import { Button } from "@/components/ui/button";
-
-function formatDate(date: Date) {
-  return date.toLocaleDateString("es-MX", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 async function ProjectView({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user, project, membership } = await requireMember(id);
   const isArchitect = membership.role === "ARQUITECTO";
   const isClient = membership.role === "CLIENTE";
-  
 
-  const [phases, members, files] = await Promise.all([
+  const [phases, members, files, folders] = await Promise.all([
     prisma.phase.findMany({ where: { projectId: id }, orderBy: { order: "asc" } }),
     isClient
       ? Promise.resolve([])
@@ -37,14 +28,27 @@ async function ProjectView({ params }: { params: Promise<{ id: string }> }) {
     prisma.projectFile.findMany({
       where: { projectId: id },
       orderBy: { createdAt: "asc" },
-      select: { id: true, name: true, kind: true, size: true, hasWeb: true, hasThumb: true, uploadedById: true },
+      select: {
+        id: true,
+        name: true,
+        kind: true,
+        size: true,
+        hasWeb: true,
+        hasThumb: true,
+        uploadedById: true,
+        phaseId: true,
+      },
+    }),
+    prisma.phaseFolder.findMany({
+      where: { projectId: id },
+      select: { id: true, name: true, parentId: true },
     }),
   ]);
 
   const items = files.map(({ uploadedById, ...f }) => ({
-  ...f,
-  canDelete: isArchitect || (!isClient && uploadedById === user.id),
-}));
+    ...f,
+    canDelete: isArchitect || (!isClient && uploadedById === user.id),
+  }));
 
   return (
     <div className="space-y-6">
@@ -61,44 +65,47 @@ async function ProjectView({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_30rem]">
-        <FileGallery projectId={id} files={items} canUpload={!isClient} />
+      <SelectionProvider>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(24rem,34%)]">
+          <FileGallery
+            projectId={id}
+            files={items}
+            phases={phases.map((p) => ({ id: p.id, name: p.name }))}
+            canUpload={!isClient}
+          />
 
-        <aside className="space-y-6">
-          {project.description && <p className="text-grafito-2">{project.description}</p>}
+          <aside className="space-y-6">
+            {project.description && <p className="text-grafito-2">{project.description}</p>}
 
-          <section className="space-y-2">
-            <h2 className="semi text-lg font-semibold">Fases</h2>
-            {isArchitect ? (
-          <PhasesEditor projectId={id} phases={phases} />
-              ) : (
-                <ol className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
-              {phases.map((phase) => (
-              <li key={phase.id} className="rounded-md border border-linea bg-white px-3 py-1.5 text-sm">
-              {phase.order}. {phase.name}
-            <span className="text-grafito-2"> · entrega {formatDate(phase.dueDate)}</span>
-          </li>
-            ))}
-  </ol>
-)}
-          </section>
-
-          {!isClient && (
             <section className="space-y-2">
-              <h2 className="semi text-lg font-semibold">Equipo y cliente</h2>
-              <MembersPanel projectId={id} members={members} canInvite={isArchitect} />
+              <h2 className="semi text-lg font-semibold">Fases</h2>
+              <PhasesPanel
+                projectId={id}
+                phases={phases}
+                folders={folders}
+                files={items}
+                canEdit={isArchitect}
+                canUpload={!isClient}
+              />
             </section>
-          )}
 
-          {isArchitect && (
-            <form action={archiveProject.bind(null, id)}>
-              <Button type="submit" variant="outline">
-                Archivar proyecto
-              </Button>
-            </form>
-          )}
-        </aside>
-      </div>
+            {!isClient && (
+              <section className="space-y-2">
+                <h2 className="semi text-lg font-semibold">Equipo y cliente</h2>
+                <MembersPanel projectId={id} members={members} canInvite={isArchitect} />
+              </section>
+            )}
+
+            {isArchitect && (
+              <form action={archiveProject.bind(null, id)}>
+                <Button type="submit" variant="outline">
+                  Archivar proyecto
+                </Button>
+              </form>
+            )}
+          </aside>
+        </div>
+      </SelectionProvider>
     </div>
   );
 }

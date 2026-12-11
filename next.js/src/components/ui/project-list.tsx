@@ -21,7 +21,7 @@ export async function ProjectList({ status }: { status: "ACTIVO" | "ARCHIVADO" }
   }
 
   return (
-    <ul className="grid gap-3">
+    <ul className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
       {memberships.map(({ project, role }) => (
         <li
           key={project.id}

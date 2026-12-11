@@ -28,7 +28,7 @@ function Stat({ label, value, className = "" }: { label: string; value: number; 
   return (
     <div className="p-4">
       <p className="text-sm text-neutral-600">{label}</p>
-      <p className={`text-4xl font-bold ${className}`}>{value}</p>
+      <p className={`text-3xl sm:text-4xl font-bold ${className}`}>{value}</p>
     </div>
   );
 }
@@ -120,7 +120,7 @@ async function DashboardContent() {
         <Stat label="Entregas en 7 días" value={dueSoon} className="text-red-800" />
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,30%)]">
         <section className="space-y-3">
           <h2 className="text-xl font-bold">Esperando al cliente</h2>
           {waiting.length === 0 ? (

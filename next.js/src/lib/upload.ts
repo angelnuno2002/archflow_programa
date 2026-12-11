@@ -6,9 +6,11 @@ export async function uploadFiles(
   projectId: string,
   files: File[],
   onStatus: (text: string) => void,
+  phaseId: string | null = null,
 ) {
   const failed: string[] = [];
   let uploaded = 0;
+  const ids: string[] = [];
 
   for (const [i, file] of files.entries()) {
     onStatus(`Subiendo ${i + 1} de ${files.length}: ${file.name}`);
@@ -25,6 +27,7 @@ export async function uploadFiles(
     try {
       const body = new FormData();
       body.append("file", file);
+            if (phaseId) body.append("phaseId", phaseId);
 
       const source = /\.dwg$/i.test(file.name) ? await extractDwgPreview(file) : file;
       if (source) {
@@ -34,12 +37,13 @@ export async function uploadFiles(
       }
 
       const res = await fetch(`/api/projects/${projectId}/files`, { method: "POST", body });
-      if (res.ok) uploaded++;
-      else failed.push(`${file.name}: ${await res.text()}`);
-    } catch {
-      failed.push(`${file.name}: error de red`);
-    }
+      if (res.ok) {
+        uploaded++;
+        const data = (await res.json()) as { id?: string };
+        if (data.id) ids.push(data.id);
+      }
   }
-
-  return { failed, uploaded };
-}
+  finally {
+    return { failed, uploaded, ids };
+  }
+}}

@@ -23,6 +23,17 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   if (!(file instanceof File)) return new Response("Falta el archivo", { status: 400 });
   if (file.size > MAX_BYTES) return new Response("Pesa más de 50 MB", { status: 413 });
 
+  const phaseValue = form.get("phaseId");
+  let phaseId: string | null = null;
+  if (typeof phaseValue === "string" && phaseValue) {
+    const phase = await prisma.phase.findFirst({
+      where: { id: phaseValue, projectId },
+      select: { id: true },
+    });
+    if (!phase) return new Response("Fase no válida", { status: 400 });
+    phaseId = phase.id;
+  }
+
   const original = new Uint8Array(await file.arrayBuffer());
   const type = sniff(original);
   if (!type) return new Response("Solo se aceptan PNG, JPG o DWG", { status: 400 });
@@ -33,6 +44,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   const created = await prisma.projectFile.create({
     data: {
       projectId,
+      phaseId,
       uploadedById: access.userId,
       name: file.name.slice(0, 200),
       mimeType: type.mime,

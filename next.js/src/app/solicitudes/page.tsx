@@ -50,7 +50,7 @@ async function Requests() {
 export default function RequestsPage() {
   return (
     <AppShell>
-      <h1 className="wide text-4xl font-semibold tracking-tight">Solicitudes</h1>
+      <h1 className="wide text-3xl sm:text-4xl font-semibold tracking-tight">Solicitudes</h1>
       <Suspense fallback={<p>Cargando…</p>}>
         <Requests />
       </Suspense>

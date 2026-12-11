@@ -66,7 +66,7 @@ export async function ClientDashboard({ userId, name }: { userId: string; name: 
               </Link>
             </div>
 
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {project.phases.map((phase) => {
                 const days = daysUntil(phase.dueDate);
                 return (

@@ -59,7 +59,7 @@ async function ClientsList() {
           Aún no hay clientes. Invita a uno desde la página de un proyecto.
         </p>
       ) : (
-        <ul className="grid gap-3">
+        <ul className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
           {active.map((c) => (
             <ClientRow key={c.id} client={c}>
               {isSuper && <RemoveClient clientId={c.id} name={c.name ?? c.email} />}
@@ -74,7 +74,7 @@ async function ClientsList() {
           {removed.length === 0 ? (
             <p className="text-grafito-2">No hay clientes eliminados.</p>
           ) : (
-            <ul className="grid gap-3">
+            <ul className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
               {removed.map((c) => (
                 <ClientRow key={c.id} client={c}>
                   <RestoreClient clientId={c.id} />
@@ -91,7 +91,7 @@ async function ClientsList() {
 export default function ClientsPage() {
   return (
     <AppShell>
-      <h1 className="wide text-4xl font-semibold tracking-tight">Clientes</h1>
+      <h1 className="wide text-3xl sm:text-4xl font-semibold tracking-tight">Clientes</h1>
       <Suspense fallback={<p>Cargando…</p>}>
         <ClientsList />
       </Suspense>
