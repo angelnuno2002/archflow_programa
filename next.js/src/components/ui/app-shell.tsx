@@ -4,6 +4,7 @@ import { getUserInfo } from "@/lib/user-info";
 import { AppHeader } from "./app-header";
 import { Logo } from "./logo";
 import { requireSignedIn } from "@/lib/permissions";
+import { deletableRoles } from "@/lib/roles";
 
 async function Header() {
   const user = await requireSignedIn();
@@ -16,7 +17,8 @@ async function Header() {
     email={email}
     tier={info.tier}
     showClients={info.isStaff}
-    showRequests={info.role === "SUPER_ADMIN"}
+    showRequests={info.isStaff}
+    showTeam={deletableRoles(info.role).length > 0}
   />
 );
 }

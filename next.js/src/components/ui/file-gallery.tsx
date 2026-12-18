@@ -9,7 +9,7 @@ import { uploadFiles } from "@/lib/upload";
 type FileItem = {
   id: string;
   name: string;
-  kind: "IMAGE" | "DWG";
+  kind: "IMAGE" | "DWG" | "VIDEO";
   size: number;
   hasWeb: boolean;
   hasThumb: boolean;
@@ -139,7 +139,7 @@ export function FileGallery({
               ref={input}
               type="file"
               multiple
-              accept=".png,.jpg,.jpeg,.dwg"
+              accept=".png,.jpg,.jpeg,.dwg,.mp4"
               onChange={onPick}
               className="sr-only"
             />
@@ -174,6 +174,15 @@ export function FileGallery({
               ? "Arrastra aquí tus archivos o pulsa «Subir archivos». PNG, JPG o DWG de hasta 50 MB."
               : "Aún no hay archivos."}
           </p>
+
+        ) : current.kind === "VIDEO" ? (
+          <video
+            key={current.id}
+            src={`/api/files/${current.id}`}
+            controls
+            className="h-full w-full bg-black object-contain"
+          />
+
         ) : showsImage ? (
           <>
             <img
@@ -188,6 +197,7 @@ export function FileGallery({
                 DWG
               </span>
             )}
+            
           </>
         ) : (
           <div className="grid h-full place-items-center text-center text-white">
@@ -308,7 +318,7 @@ export function FileGallery({
                   />
                 ) : (
                   <span className="grid h-full place-items-center text-xs font-semibold text-grafito-2">
-                    {f.kind === "DWG" ? "DWG" : "IMG"}
+                    {f.kind === "DWG" ? "DWG" : f.kind === "VIDEO" ? "MP4" : "IMG"}
                   </span>
                 )}
               </button>

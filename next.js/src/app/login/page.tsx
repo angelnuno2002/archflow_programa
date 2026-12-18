@@ -3,6 +3,7 @@ import { AuthShell } from "@/components/ui/auth-shell";
 import { Button } from "@/components/ui/button";
 import { requestLoginLink } from "@/lib/auth-actions";
 import Link  from "next/link";
+import { UnregisteredDialog } from "@/components/ui/unregistered-dialog";
 
 const MESSAGES: Record<string, string> = {
   AccessDenied: "Ese correo no tiene acceso. Usa el correo con el que te invitó el estudio.",
@@ -16,6 +17,7 @@ async function ErrorMessage({
 }) {
   const { error } = await searchParams;
   if (!error) return null;
+    if (error === "NoRegistrado" || error === "AccessDenied") return <UnregisteredDialog />;
 
   return (
     <p role="alert" className="flex items-start gap-2 text-sm text-amber-800">

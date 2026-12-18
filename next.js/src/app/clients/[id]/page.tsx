@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/permissions";
 import { AppShell } from "@/components/ui/app-shell";
+import { deletableRoles, seesAllProjects } from "@/lib/roles";
 import { RemoveClient, RestoreClient } from "@/components/ui/client-buttons";
 
 type Item = { id: string; name: string; files: number; canOpen: boolean };
@@ -33,8 +34,8 @@ function ProjectItem({ p }: { p: Item }) {
 async function ClientView({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireStaff();
   const { id } = await params;
-  const isSuper = viewer.role === "SUPER_ADMIN";
-
+  const canDelete = deletableRoles(viewer.role).includes("CLIENTE");
+  const seesAll = seesAllProjects(viewer.role);
   const client = await prisma.user.findFirst({
     where: { id, role: "CLIENTE", status: { in: ["APROBADO", "INACTIVO"] } },
     select: {
@@ -43,7 +44,6 @@ async function ClientView({ params }: { params: Promise<{ id: string }> }) {
       email: true,
       status: true,
       memberships: {
-        where: isSuper ? {} : { project: { members: { some: { userId: viewer.id } } } },
         orderBy: { project: { createdAt: "desc" } },
         select: {
           project: {
@@ -61,11 +61,11 @@ async function ClientView({ params }: { params: Promise<{ id: string }> }) {
   });
 
   if (!client) notFound();
-  if (!isSuper && (client.status === "INACTIVO" || client.memberships.length === 0)) notFound();
+  if (!canDelete && client.status === "INACTIVO") notFound();
 
   const projects = client.memberships.map(({ project: p }) => ({
     status: p.status,
-    item: { id: p.id, name: p.name, files: p._count.files, canOpen: p.members.length > 0 },
+    item: { id: p.id, name: p.name, files: p._count.files, canOpen: seesAll || p.members.length > 0 },
   }));
   const active = projects.filter((p) => p.status === "ACTIVO").map((p) => p.item);
   const archived = projects.filter((p) => p.status === "ARCHIVADO").map((p) => p.item);
@@ -81,7 +81,7 @@ async function ClientView({ params }: { params: Promise<{ id: string }> }) {
           ← Clientes
         </Link>
         <div className="flex items-start gap-2">
-          {isSuper &&
+          {canDelete &&
             (client.status === "INACTIVO" ? (
               <RestoreClient clientId={client.id} />
             ) : (

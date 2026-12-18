@@ -21,6 +21,7 @@ async function folderWithAccess(folderId: string) {
 }
 
 export async function createFolder(projectId: string, formData: FormData) {
+  await requireMember(projectId, ["ARQUITECTO", "COLABORADOR"]);
   await requireMember(projectId, ["ARQUITECTO"]);
   await prisma.phaseFolder.create({ data: { projectId, name: parseName(formData) } });
   revalidatePath(`/projects/${projectId}`);

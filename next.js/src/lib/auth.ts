@@ -4,7 +4,13 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/db";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  adapter: PrismaAdapter(prisma),
+  adapter: {
+    ...PrismaAdapter(prisma),
+    // Si la sesión ya no existe, no falla
+    deleteSession: async (sessionToken: string) => {
+      await prisma.session.deleteMany({ where: { sessionToken } });
+    },
+  },
   session: { strategy: "database" },
   pages: { signIn: "/login", verifyRequest: "/login/Revisa-tu-correo" },
   providers: [

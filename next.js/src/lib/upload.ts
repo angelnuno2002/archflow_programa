@@ -7,29 +7,34 @@ export async function uploadFiles(
   files: File[],
   onStatus: (text: string) => void,
   phaseId: string | null = null,
+  requestId: string | null = null,
 ) {
   const failed: string[] = [];
-  let uploaded = 0;
   const ids: string[] = [];
+  let uploaded = 0;
 
   for (const [i, file] of files.entries()) {
     onStatus(`Subiendo ${i + 1} de ${files.length}: ${file.name}`);
 
-    if (!/\.(png|jpe?g|dwg)$/i.test(file.name)) {
-      failed.push(`${file.name}: solo PNG, JPG o DWG`);
-      continue;
-    }
-    if (file.size > MAX_BYTES) {
-      failed.push(`${file.name}: pesa más de 50 MB`);
-      continue;
-    }
-
+if (!/\.(png|jpe?g|dwg|mp4)$/i.test(file.name)) {
+  failed.push(`${file.name}: solo PNG, JPG, DWG o MP4`);
+  continue;
+}
+if (/\.mp4$/i.test(file.name) && file.size > 5 * 1024 * 1024) {
+  failed.push(`${file.name}: los videos pesan máximo 5 MB`);
+  continue;
+}
     try {
       const body = new FormData();
       body.append("file", file);
-            if (phaseId) body.append("phaseId", phaseId);
+      if (requestId) body.append("requestId", requestId);
+      else if (phaseId) body.append("phaseId", phaseId);
 
-      const source = /\.dwg$/i.test(file.name) ? await extractDwgPreview(file) : file;
+      const source = /\.dwg$/i.test(file.name)
+  ? await extractDwgPreview(file)
+  : /\.mp4$/i.test(file.name)
+    ? null
+    : file;
       if (source) {
         const variants = await makeVariants(source);
         if (variants?.web) body.append("web", variants.web, "web.webp");
@@ -41,9 +46,13 @@ export async function uploadFiles(
         uploaded++;
         const data = (await res.json()) as { id?: string };
         if (data.id) ids.push(data.id);
+      } else {
+        failed.push(`${file.name}: ${await res.text()}`);
       }
+    } catch {
+      failed.push(`${file.name}: error de red`);
+    }
   }
-  finally {
-    return { failed, uploaded, ids };
-  }
-}}
+
+  return { failed, uploaded, ids };
+}

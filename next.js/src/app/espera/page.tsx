@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/ui/auth-shell";
+import { ApprovalWatcher } from "@/components/ui/approval-watcher";
 import { Button } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { requireSignedIn } from "@/lib/permissions";
@@ -34,6 +35,7 @@ async function Status() {
 
   return (
     <>
+      <ApprovalWatcher current={key} />
       <div className="space-y-2">
         <h1 className="wide text-4xl font-semibold tracking-tight text-grafito">{title}</h1>
         <p className="text-grafito-2">{text}</p>

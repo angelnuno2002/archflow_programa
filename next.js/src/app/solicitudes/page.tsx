@@ -1,15 +1,15 @@
 import { Suspense } from "react";
 import { prisma } from "@/lib/db";
-import { requireSuperAdmin } from "@/lib/permissions";
+import { requireStaff } from "@/lib/permissions";
 import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
-import { ROLE_LABEL } from "@/lib/user-info";
+import { ROLE_LABEL, approvableRoles } from "@/lib/roles";
 import { approveUser, rejectUser } from "@/lib/admin-actions";
 
 async function Requests() {
-  await requireSuperAdmin();
+  const viewer = await requireStaff();
   const pending = await prisma.user.findMany({
-    where: { status: "PENDIENTE" },
+    where: { status: "PENDIENTE", role: { in: approvableRoles(viewer.role) } },
     orderBy: { createdAt: "asc" },
   });
 
@@ -50,7 +50,7 @@ async function Requests() {
 export default function RequestsPage() {
   return (
     <AppShell>
-      <h1 className="wide text-3xl sm:text-4xl font-semibold tracking-tight">Solicitudes</h1>
+      <h1 className="wide text-3xl font-semibold tracking-tight sm:text-4xl">Solicitudes</h1>
       <Suspense fallback={<p>Cargando…</p>}>
         <Requests />
       </Suspense>

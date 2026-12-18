@@ -20,7 +20,7 @@ export async function ClientDashboard({ userId, name }: { userId: string; name: 
           name: true,
           phases: { orderBy: { order: "asc" }, select: { id: true, name: true, dueDate: true } },
           members: {
-            where: { role: "ARQUITECTO" },
+            where: { user: { role: { in: ["ARQUITECTO", "ADMIN"] }, status: "APROBADO" } },
             select: { user: { select: { name: true, email: true } } },
           },
           _count: { select: { files: true } },

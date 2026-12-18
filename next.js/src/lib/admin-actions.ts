@@ -2,13 +2,24 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { requireSuperAdmin } from "@/lib/permissions";
+import { requireStaff } from "@/lib/permissions";
+import { approvableRoles } from "@/lib/roles";
 import { sendEmail } from "@/lib/email";
 
 async function decide(userId: string, status: "APROBADO" | "RECHAZADO") {
-  await requireSuperAdmin();
+  const actor = await requireStaff();
 
-  // Solo actúa sobre solicitudes todavía pendientes
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, status: true },
+  });
+  if (!target || target.status !== "PENDIENTE") {
+    throw new Error("Esa solicitud ya fue resuelta");
+  }
+  if (!approvableRoles(actor.role).includes(target.role)) {
+    throw new Error("No tienes permiso para resolver esta solicitud");
+  }
+
   const user = await prisma.user.update({
     where: { id: userId, status: "PENDIENTE" },
     data: { status },

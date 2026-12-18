@@ -1,12 +1,12 @@
 import { prisma } from "@/lib/db";
-import type { UserRole } from "@/generated/prisma/enums";
+import { ROLE_LABEL } from "@/lib/roles";
 
-export const ROLE_LABEL: Record<UserRole, string> = {
-  SUPER_ADMIN: "Super admin",
-  ADMIN: "Administrador",
-  ARQUITECTO: "Arquitecto",
-  CLIENTE: "Cliente",
-};
+export { ROLE_LABEL };
+  SUPER_ADMIN: "Super admin";
+  ADMIN: "Administrador";
+  ARQUITECTO: "Arquitecto";
+  CLIENTE: "Cliente";
+
 
 export async function getUserInfo(userId: string) {
   const me = await prisma.user.findUnique({

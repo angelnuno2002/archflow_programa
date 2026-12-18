@@ -6,6 +6,10 @@ import { AppShell } from "@/components/ui/app-shell";
 import { ProjectList } from "@/components/ui/project-list";
 import { daysUntil, dueTone, formatDay, greeting, type DueTone } from "@/lib/date";
 import { ClientDashboard } from "@/components/ui/client-dashboard";
+import Link from "next/link";
+import { getActivity } from "@/lib/activity";
+import { ActivityList } from "@/components/ui/activity-list";
+import { projectScope } from "@/lib/roles";
 // Mientras no existan versiones (entrega 2), la tabla muestra filas de ejemplo.
 // Ponlo en false para ver el estado vacío real.
 const SHOW_SAMPLES = true;
@@ -56,25 +60,27 @@ async function DashboardContent() {
   const user = await requireUser();
   const email = user.email ?? "";
   const info = await getUserInfo(user.id, email);
+  const activity = await getActivity(user.id, info.role, 3);
     if (info.role === "CLIENTE") {
+        const openRequests = await prisma.changeRequest.count({
+    where: {
+      status: "ABIERTA",
+      project: { status: "ACTIVO", members: { some: { userId: user.id } } },
+    },
+  });
     return <ClientDashboard userId={user.id} name={info.name ?? email.split("@")[0]} />;
   }
 
-  const memberships = await prisma.projectMember.findMany({
-    where: { userId: user.id, project: { status: "ACTIVO" } },
+  const projects = await prisma.project.findMany({
+    where: { status: "ACTIVO", ...projectScope(user.id, info.role) },
     select: {
-      project: {
-        select: {
-          id: true,
-          name: true,
-          phases: { select: { id: true, name: true, dueDate: true } },
-        },
-      },
+      id: true,
+      name: true,
+      phases: { select: { id: true, name: true, dueDate: true } },
     },
   });
 
-  const phases = memberships
-    .flatMap(({ project }) =>
+  projects.flatMap((project) =>
       project.phases.map((p) => ({
         id: p.id,
         name: p.name,
@@ -86,7 +92,21 @@ async function DashboardContent() {
     )
     .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
 
-  const activeProjects = memberships.length;
+  const phases = projects
+    .flatMap((project) =>
+      project.phases.map((p) => ({
+        id: p.id,
+        name: p.name,
+        projectId: project.id,
+        projectName: project.name,
+        dueDate: p.dueDate,
+        days: daysUntil(p.dueDate),
+      })),
+    )
+    .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
+
+
+  const activeProjects = projects.length;
   const dueSoon = phases.filter((p) => p.days >= 0 && p.days <= 7).length;
   const waiting = SHOW_SAMPLES ? SAMPLE_WAITING : [];
   const displayName = info.name ?? email.split("@")[0];
@@ -103,14 +123,7 @@ async function DashboardContent() {
             {plural(dueSoon, "entrega", "entregas")} en los próximos 7 días.
           </p>
         </div>
-        <button
-          type="button"
-          disabled
-          title="Disponible en la entrega 2"
-          className="rounded-lg bg-[#1f4b7b] px-5 py-3 text-sm font-semibold text-white opacity-60"
-        >
-          ⬆ Subir archivos
-        </button>
+       
       </div>
 
       <section className="grid grid-cols-2 divide-x divide-y rounded-xl border bg-white lg:grid-cols-4 lg:divide-y-0">
@@ -202,11 +215,18 @@ async function DashboardContent() {
             )}
           </section>
 
+        <section className="space-y-3">
           <section className="space-y-3">
             <h2 className="text-xl font-bold">Actividad reciente</h2>
-            <p className="text-neutral-500">
-              Aquí aparecerán los comentarios y las aprobaciones de tus proyectos.
-            </p>
+            <ActivityList items={activity} />
+              <Link
+                  href="/activity"
+                  className="inline-block rounded-md border border-linea px-3 py-1.5 text-sm font-medium text-tinta hover:bg-muted">
+        Ver toda la actividad →
+      </Link>
+    </section>
+
+
           </section>
         </div>
       </div>

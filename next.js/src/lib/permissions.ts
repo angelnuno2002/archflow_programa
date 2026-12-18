@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import type { ProjectRole } from "@/generated/prisma/enums";
+import { seesAllProjects } from "@/lib/roles";
 
 // Sesión iniciada, aunque el registro aún no esté aprobado
 export async function requireSignedIn() {
@@ -40,13 +41,20 @@ export async function requireSuperAdmin() {
 export async function requireMember(projectId: string, roles?: ProjectRole[]) {
   const user = await requireUser();
 
-  const membership = await prisma.projectMember.findUnique({
-    where: { projectId_userId: { projectId, userId: user.id } },
-    include: { project: true },
-  });
+  // Super admin y administrador entran a cualquier proyecto; el resto, solo a los asignados
+  const project = seesAllProjects(user.role)
+    ? await prisma.project.findUnique({ where: { id: projectId } })
+    : (
+        await prisma.projectMember.findUnique({
+          where: { projectId_userId: { projectId, userId: user.id } },
+          include: { project: true },
+        })
+      )?.project ?? null;
+  if (!project) notFound();
 
-  if (!membership) notFound();
-  if (roles && !roles.includes(membership.role)) notFound();
+  // Un solo rol por cuenta: todo el equipo actúa como "ARQUITECTO" dentro del proyecto
+  const role: ProjectRole = user.role === "CLIENTE" ? "CLIENTE" : "ARQUITECTO";
+  if (roles && !roles.includes(role)) notFound();
 
-  return { user, membership, project: membership.project };
+  return { user, membership: { role }, project };
 }

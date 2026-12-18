@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/permissions";
 import { AppShell } from "@/components/ui/app-shell";
 import { RemoveClient, RestoreClient } from "@/components/ui/client-buttons";
+import { deletableRoles } from "@/lib/roles";
 
 type Row = { id: string; name: string | null; email: string };
 
@@ -29,21 +30,16 @@ function ClientRow({ client, children }: { client: Row; children?: ReactNode }) 
 
 async function ClientsList() {
   const viewer = await requireStaff();
-  const isSuper = viewer.role === "SUPER_ADMIN";
-
-  // El super admin ve a todos; el resto, solo a clientes de sus proyectos
-  const scope = isSuper
-    ? {}
-    : { memberships: { some: { project: { members: { some: { userId: viewer.id } } } } } };
+  const canDelete = deletableRoles(viewer.role).includes("CLIENTE");
   const fields = { id: true, name: true, email: true } as const;
 
   const [active, removed] = await Promise.all([
     prisma.user.findMany({
-      where: { role: "CLIENTE", status: "APROBADO", ...scope },
+      where: { role: "CLIENTE", status: "APROBADO",  },
       select: fields,
       orderBy: { email: "asc" },
     }),
-    isSuper
+    canDelete
       ? prisma.user.findMany({
           where: { role: "CLIENTE", status: "INACTIVO" },
           select: fields,
@@ -62,13 +58,13 @@ async function ClientsList() {
         <ul className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
           {active.map((c) => (
             <ClientRow key={c.id} client={c}>
-              {isSuper && <RemoveClient clientId={c.id} name={c.name ?? c.email} />}
+              {canDelete && <RemoveClient clientId={c.id} name={c.name ?? c.email} />}
             </ClientRow>
           ))}
         </ul>
       )}
 
-      {isSuper && (
+      {canDelete && (
         <section className="space-y-3 border-t border-linea pt-6">
           <h2 className="semi text-lg font-semibold">Eliminados</h2>
           {removed.length === 0 ? (

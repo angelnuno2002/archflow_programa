@@ -60,6 +60,25 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   const asDownload = !variant && (file.kind === "DWG" || url.searchParams.get("download") === "1");
   if (asDownload) {
     headers["Content-Disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`;
+    headers["Accept-Ranges"] = "bytes";
+  }
+    const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") ?? "");
+  if (m && (m[1] || m[2])) {
+    const total = data.byteLength;
+    const start = Math.max(0, m[1] ? Number(m[1]) : total - Number(m[2]));
+    const end = m[1] && m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
+    if (start > end || start >= total) {
+      return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } });
+    }
+    const chunk = data.slice(start, end + 1);
+    return new Response(chunk as unknown as BodyInit, {
+      status: 206,
+      headers: {
+        ...headers,
+        "Content-Length": String(chunk.byteLength),
+        "Content-Range": `bytes ${start}-${end}/${total}`,
+      },
+    });
   }
 
   return new Response(data as unknown as BodyInit, { headers });

@@ -10,11 +10,13 @@ export function AppHeader({
   tier,
   showClients,
   showRequests,
+  showTeam,
 }: {
   email: string;
   tier: string;
   showClients: boolean;
   showRequests: boolean;
+  showTeam: boolean
   
 }) {
   const [open, setOpen] = useState(false);
@@ -79,10 +81,20 @@ export function AppHeader({
     Proyectos
   </Link>
   {showClients && (
+  <Link href="/activity" onClick={() => setOpen(false)} className={linkClass}>
+    Actividad reciente
+  </Link>
+)}
+  {showClients && (
     <Link href="/clients" onClick={() => setOpen(false)} className={linkClass}>
       Clientes
     </Link>
   )}
+  {showTeam && (
+  <Link href="/Arquitectos" onClick={() => setOpen(false)} className={linkClass}>
+    Equipo
+  </Link>
+)}
   {showRequests && (
     <Link href="/solicitudes" onClick={() => setOpen(false)} className={linkClass}>
       Solicitudes

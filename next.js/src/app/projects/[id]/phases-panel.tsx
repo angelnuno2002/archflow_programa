@@ -21,7 +21,7 @@ import { createFolder, renameFolder, deleteFolder, moveFolder } from "../folder-
 type FileItem = {
   id: string;
   name: string;
-  kind: "IMAGE" | "DWG";
+kind: "IMAGE" | "DWG" | "VIDEO"
   hasThumb: boolean;
   phaseId: string | null;
 };
@@ -32,6 +32,8 @@ const FILE_DRAG = "application/x-archflow-file";
 
 const formatDate = (d: Date) =>
   d.toLocaleDateString("es-MX", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+
+
 
 function PhaseFiles({
   projectId,
@@ -102,7 +104,7 @@ function PhaseFiles({
                   />
                 ) : (
                   <span className="grid h-full place-items-center text-[10px] font-semibold text-grafito-2">
-                    {f.kind === "DWG" ? "DWG" : "IMG"}
+                    {f.kind === "DWG" ? "DWG" : f.kind === "VIDEO" ? "MP4" : "IMG"}
                   </span>
                 )}
               </button>
@@ -117,7 +119,7 @@ function PhaseFiles({
             ref={input}
             type="file"
             multiple
-            accept=".png,.jpg,.jpeg,.dwg"
+            accept=".png,.jpg,.jpeg,.dwg,.mp4"
             onChange={onPick}
             className="sr-only"
           />
@@ -142,6 +144,7 @@ export function PhasesPanel({
   folders,
   files,
   canEdit,
+  canCreate,
   canUpload,
 }: {
   projectId: string;
@@ -149,6 +152,7 @@ export function PhasesPanel({
   folders: FolderItem[];
   files: FileItem[];
   canEdit: boolean;
+  canCreate: boolean;
   canUpload: boolean;
 }) {
   const router = useRouter();
@@ -566,7 +570,7 @@ export function PhasesPanel({
         )}
       </div>
 
-      {canEdit && (
+      {canCreate && (
         <div className="space-y-1.5">
           <form
             action={createFolder.bind(null, projectId)}

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { signIn } from "@/lib/auth";
 import { sendEmail, escapeHtml } from "@/lib/email";
+import { ROLE_LABEL } from "@/lib/roles";
 
 const schema = z.object({
   email: z.string().trim().toLowerCase().email("Correo inválido"),
@@ -27,7 +28,7 @@ export async function register(formData: FormData) {
       await sendEmail({
         to: process.env.ADMIN_EMAIL,
         subject: "Nueva solicitud de registro en ArchFlow",
-        html: `<p>${escapeHtml(email)} pidió acceso como <strong>${role}</strong>.</p><p><a href="${url}">Revisar solicitudes</a></p>`,
+        html: `<p>${escapeHtml(email)} pidió acceso como <strong>${ROLE_LABEL[role]}</strong>.</p><p><a href="${url}">Revisar solicitudes</a></p>`,
       }).catch(console.error);
     }
   }

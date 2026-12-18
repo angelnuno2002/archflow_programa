@@ -67,6 +67,7 @@ async function renumber(tx: Prisma.TransactionClient, projectId: string, folderI
 }
 
 export async function addPhase(projectId: string, formData: FormData) {
+  await requireMember(projectId, ["ARQUITECTO", "COLABORADOR"]);
   await requireMember(projectId, ["ARQUITECTO"]);
   const data = parseForm(formData);
   await checkFolder(projectId, data.folderId);

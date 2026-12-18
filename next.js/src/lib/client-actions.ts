@@ -3,32 +3,49 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { requireSuperAdmin } from "@/lib/permissions";
+import { requireStaff } from "@/lib/permissions";
+import { deletableRoles } from "@/lib/roles";
 
-async function setClientStatus(
-  clientId: string,
+async function setStatus(
+  userId: string,
   from: "APROBADO" | "INACTIVO",
   to: "APROBADO" | "INACTIVO",
 ) {
-  await requireSuperAdmin();
+  const actor = await requireStaff();
+  if (actor.id === userId) throw new Error("No puedes cambiar tu propia cuenta");
 
-  // Solo actúa sobre clientes que estén en el estado esperado
-  await prisma.user.update({
-    where: { id: clientId, role: "CLIENTE", status: from },
-    data: { status: to },
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, status: true },
   });
+  if (!target || target.status !== from) throw new Error("La cuenta no está en el estado esperado");
+  if (!deletableRoles(actor.role).includes(target.role)) {
+    throw new Error("No tienes permiso para esta acción");
+  }
 
-  // Si se desactiva, también cierra sus sesiones abiertas
-  if (to === "INACTIVO") await prisma.session.deleteMany({ where: { userId: clientId } });
+  await prisma.user.update({ where: { id: userId, status: from }, data: { status: to } });
+  if (to === "INACTIVO") await prisma.session.deleteMany({ where: { userId } });
 
   revalidatePath("/clients");
+  revalidatePath("/team");
+}
+
+export async function removeClient(id: string) {
+  await setStatus(id, "APROBADO", "INACTIVO");
   redirect("/clients");
 }
 
-export async function removeClient(clientId: string) {
-  await setClientStatus(clientId, "APROBADO", "INACTIVO");
+export async function restoreClient(id: string) {
+  await setStatus(id, "INACTIVO", "APROBADO");
+  redirect("/clients");
 }
 
-export async function restoreClient(clientId: string) {
-  await setClientStatus(clientId, "INACTIVO", "APROBADO");
+export async function removeStaff(id: string) {
+  await setStatus(id, "APROBADO", "INACTIVO");
+  redirect("/team");
+}
+
+export async function restoreStaff(id: string) {
+  await setStatus(id, "INACTIVO", "APROBADO");
+  redirect("/team");
 }
