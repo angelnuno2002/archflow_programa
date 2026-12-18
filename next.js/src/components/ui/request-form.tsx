@@ -37,12 +37,13 @@ export function RequestForm({ projectId }: { projectId: string }) {
     setBusy(true);
     setErrors([]);
 
-    const created = await createRequest(projectId, text);
-    if ("error" in created) {
-      setErrors([created.error]);
-      setBusy(false);
-      return;
-    }
+  const created = await createRequest(projectId, text);
+
+  if ("error" in created && created.error) {
+    setErrors([created.error]);
+    setBusy(false);
+    return;
+}
 
     let failed: string[] = [];
     if (files.length > 0) {

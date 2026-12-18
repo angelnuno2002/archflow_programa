@@ -59,7 +59,7 @@ function VersionBadge({ n }: { n: number }) {
 async function DashboardContent() {
   const user = await requireUser();
   const email = user.email ?? "";
-  const info = await getUserInfo(user.id, email);
+  const info = await getUserInfo(user.id);
   const activity = await getActivity(user.id, info.role, 3);
     if (info.role === "CLIENTE") {
         const openRequests = await prisma.changeRequest.count({

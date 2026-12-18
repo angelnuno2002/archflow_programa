@@ -13,12 +13,10 @@ export async function DELETE(_request: Request, ctx: { params: Promise<{ id: str
   const access = await memberAccess(file.projectId);
   if (!access) return new Response("No encontrado", { status: 404 });
 
-  const allowed =
-    access.role === "ARQUITECTO" ||
-    (access.role === "COLABORADOR" && file.uploadedById === access.userId);
-  if (!allowed) {
-    return new Response("No tienes permiso para borrar este archivo", { status: 403 });
-  }
+ const allowed = access.role === "ARQUITECTO";
+if (!allowed) {
+  return new Response("No tienes permiso para borrar este archivo", { status: 403 });
+}
 
   // También borra sus bytes (FileData) por el onDelete: Cascade
   await prisma.projectFile.delete({ where: { id } });
@@ -95,10 +93,8 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   const access = await memberAccess(file.projectId);
   if (!access) return new Response("No encontrado", { status: 404 });
 
-  const allowed =
-    access.role === "ARQUITECTO" ||
-    (access.role === "COLABORADOR" && file.uploadedById === access.userId);
-  if (!allowed) return new Response("No tienes permiso", { status: 403 });
+ const allowed = access.role === "ARQUITECTO";
+if (!allowed) return new Response("No tienes permiso", { status: 403 });
 
   const body = (await request.json().catch(() => null)) as { phaseId?: string | null } | null;
   const target = body?.phaseId ?? null;
