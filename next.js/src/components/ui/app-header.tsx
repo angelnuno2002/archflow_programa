@@ -91,7 +91,7 @@ export function AppHeader({
     </Link>
   )}
   {showTeam && (
-  <Link href="/Arquitectos" onClick={() => setOpen(false)} className={linkClass}>
+  <Link href="/team" onClick={() => setOpen(false)} className={linkClass}>
     Equipo
   </Link>
 )}
